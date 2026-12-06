@@ -39,7 +39,7 @@
   .chips { display:flex; flex-wrap:wrap; gap:6px; }
   .chips label { margin:0; font-weight:500; border:1px solid var(--line); border-radius:999px; padding:6px 12px; background:#fff; }
   .chips input { margin-right:4px; }
-  textarea, input[type=text], input[type=password], input[type=datetime-local], select {
+  textarea, input[type=text], input[type=number], input[type=password], input[type=datetime-local], select {
     width:100%; border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; font-size:16px; background:#fff; }
   .notice { border-left:4px solid var(--amber); }
   .notice .t { font-weight:700; }
@@ -84,7 +84,9 @@ const S = {
   adminTab: 'records', A: {},       // A = 관리자 탭별 데이터
   warnTarget: 'person', closeDraft: { from: '', to: '', reason: '' },
   loginTab: 'login', busy: false,
+  items: null, useId: null,         // 공용물품 목록, '썼어요' 펼친 물품
 };
+const LOW = 3;   // 소모품 이만큼 이하면 '부족'
 const store = (() => {   // 저장 막힌 브라우저면 메모리로
   try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return localStorage; }
   catch (e) { const m = {}; return { getItem: k => m[k] || null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } }; }
@@ -128,7 +130,7 @@ async function run(fn) {
 }
 async function refresh() { S.st = await call('state'); render(); }
 function go(screen) { S.screen = screen; S.before = S.after = null; S.count = screen === 'exit' && S.st ? Math.max(1, S.st.total || 1) : 1; render(); scrollTo(0, 0); }
-const stepper = () => `<div class="stepper"><button data-act="minus">−</button><span>${S.count}</span><button data-act="plus">+</button><span class="hint">명</span></div>`;
+const stepper = (unit = '명') => `<div class="stepper"><button data-act="minus">−</button><span>${S.count}</span><button data-act="plus">+</button><span class="hint">${esc(unit)}</span></div>`;
 
 // 폰 사진 → 긴 변 1280px JPEG (약 200KB)
 function compress(file) {
@@ -247,8 +249,40 @@ function vExit() {
       <button class="btn red ${S.after ? '' : 'off'}" data-act="exit">퇴실 완료</button></div>`;
 }
 
+// ───────── 화면: 공용물품 ─────────
+const qtyTag = i => i.수량 <= 0 ? ['red', '없음'] : i.수량 <= LOW ? ['amber', `부족 · ${i.수량}${i.단위}`] : ['green', `${i.수량}${i.단위}`];
+const reqTag = s => ({ 대기: 'amber', 승인: 'green', 거절: 'red' }[s] || '');
+function vItems() {
+  const I = S.items;
+  if (!I) return '<h1>공용물품</h1><p class="hint">불러오는 중…</p>';
+  const cons = I.items.filter(i => i.종류 === '소모품'), eq = I.items.filter(i => i.종류 === '비품');
+  return `<h1>공용물품</h1>
+    <div class="card"><b>소모품</b> <span class="hint">쓰면 '썼어요'로 개수를 남겨주세요</span>
+      ${cons.map(i => {
+        const t = qtyTag(i);
+        return `<div class="row"><div><b>${esc(i.이름)}</b> <span class="tag ${t[0]}">${esc(t[1])}</span>
+            ${S.useId === i.ID ? `<div style="margin-top:8px">${stepper(i.단위)}<button class="btn green" data-act="useItem" data-id="${esc(i.ID)}">${S.count}${esc(i.단위)} 썼어요</button></div>` : ''}</div>
+          ${S.useId === i.ID ? '' : `<button class="tag blue" data-act="useOpen" data-id="${esc(i.ID)}" ${i.수량 <= 0 ? 'disabled' : ''}>썼어요</button>`}</div>`;
+      }).join('') || '<p class="hint">등록된 소모품 없음</p>'}</div>
+    <div class="card"><b>비품</b> <span class="hint">빌려가면 꼭 반납 눌러주세요</span>
+      ${eq.map(i => `<div class="row"><div><b>${esc(i.이름)}</b>
+          <div class="hint">${i.대여자 ? `${i.mine ? '내가' : esc(i.대여자) + ' 님이'} 빌려감 · ${fmt(i.대여시작)}` : '과방에 있음'}</div></div>
+        ${!i.대여자 ? `<button class="tag blue" data-act="borrow" data-id="${esc(i.ID)}">빌려가기</button>`
+          : (i.mine || S.st.me.관리자) ? `<button class="tag green" data-act="giveBack" data-id="${esc(i.ID)}">반납</button>` : '<span class="tag">대여 중</span>'}</div>`).join('') || '<p class="hint">등록된 비품 없음</p>'}</div>
+    <div class="card"><b>물품 추가 요청</b> <span class="hint">관리자가 승인하면 목록에 추가돼요</span>
+      <label>이름</label><input type="text" id="rName" maxlength="30" placeholder="예: 종이컵, 우산">
+      <label>종류</label><select id="rKind"><option>소모품</option><option>비품</option></select>
+      <label>수량</label><input type="number" id="rQty" min="1" max="1000" value="1" inputmode="numeric">
+      <label>사유</label><input type="text" id="rReason" maxlength="200" placeholder="예: 다 떨어짐">
+      <button class="btn" data-act="requestItem">요청 보내기</button>
+      ${I.myRequests.length ? `<h2>내 요청</h2>${I.myRequests.map(r => `<div class="row"><span>${esc(r.물품명)} · ${esc(r.수량)}</span>
+        <span class="tag ${reqTag(r.상태)}">${esc(r.상태)}</span></div>`).join('')}` : ''}</div>`;
+}
+async function loadItems() { S.items = await call('items'); render(); }
+const reloadItems = () => S.screen === 'admin' ? loadTab('items') : loadItems();
+
 // ───────── 화면: 관리자 ─────────
-const ADMIN_TABS = [['records', '이용 기록'], ['missing', '미퇴실'], ['warn', '경고'], ['close', '폐쇄·공지'], ['members', '가입 승인']];
+const ADMIN_TABS = [['records', '이용 기록'], ['missing', '미퇴실'], ['warn', '경고'], ['close', '폐쇄·공지'], ['members', '가입 승인'], ['items', '물품']];
 function vAdmin() {
   const A = S.A, t = S.adminTab;
   let body = '<p class="hint">불러오는 중…</p>';
@@ -321,6 +355,31 @@ function vAdmin() {
       <div class="card"><b>회원 ${A.members.length - wait.length}명</b>
         <p class="hint">관리자 지정·승인 취소·비밀번호 초기화(행 삭제 후 다시 가입)는 구글 시트 '회원' 탭에서 직접 하세요.</p></div>`;
   }
+  if (t === 'items' && A.itemAdmin && S.items) {
+    const R = A.itemAdmin, wait = R.requests.filter(r => r.상태 === '대기');
+    body = `<div class="card"><b>추가 요청 대기 ${wait.length}건</b>
+        ${wait.map(r => `<div class="row"><div><b>${esc(r.물품명)}</b> · ${esc(r.종류)} ${esc(r.수량)}개
+            <div class="hint">${esc(r.이름)} · ${fmt(r.날짜)}${r.사유 ? ' · ' + esc(r.사유) : ''}</div></div>
+          <span><button class="tag green" data-act="decideReq" data-id="${esc(r.ID)}" data-v="1">승인</button>
+          <button class="tag red" data-act="decideReq" data-id="${esc(r.ID)}" data-v="">거절</button></span></div>`).join('') || '<p class="hint">대기 없음</p>'}</div>
+      <div class="card"><b>바로 추가</b>
+        <label>이름</label><input type="text" id="aName" maxlength="30">
+        <label>종류</label><select id="aKind"><option>소모품</option><option>비품</option></select>
+        <label>수량 · 단위 <span class="hint">(비품은 한 줄에 물건 하나)</span></label>
+        <div style="display:flex;gap:8px"><input type="number" id="aQty" value="1" min="0" max="1000" inputmode="numeric"><input type="text" id="aUnit" value="개" maxlength="5"></div>
+        <button class="btn" data-act="addItem">추가</button></div>
+      <div class="card"><b>목록</b>
+        ${S.items.items.map(i => `<div class="row"><div><b>${esc(i.이름)}</b>
+            <div class="hint">${i.종류 === '소모품' ? `남은 ${i.수량}${esc(i.단위)}` : i.대여자 ? `${esc(i.대여자)} 빌려감 · ${fmt(i.대여시작)}` : '과방에 있음'}</div></div>
+          <span style="display:flex;gap:4px;align-items:center">
+          ${i.종류 === '소모품' ? `<input type="number" id="rs_${esc(i.ID)}" value="10" min="1" max="1000" style="width:64px;padding:6px">
+            <button class="tag green" data-act="restock" data-id="${esc(i.ID)}">보충</button>`
+            : i.대여자 ? `<button class="tag green" data-act="giveBack" data-id="${esc(i.ID)}">반납 처리</button>` : ''}
+          <button class="tag red" data-act="delItem" data-id="${esc(i.ID)}">삭제</button></span></div>`).join('') || '<p class="hint">없음</p>'}</div>
+      <div class="card"><b>최근 기록</b>
+        ${R.log.map(l => `<div class="row"><span>${esc(l.이름)} · ${esc(l.물품명)} ${esc(l.행동)}${l.수량 ? ' ' + esc(l.수량) : ''}</span>
+          <span class="hint">${fmt(l.날짜)}</span></div>`).join('') || '<p class="hint">없음</p>'}</div>`;
+  }
   return `<div class="top"><h1>관리자</h1><button class="link" data-go="status">← 상태로</button></div>
     <div class="tabs">${ADMIN_TABS.map(([k, l]) => `<button data-act="tab" data-v="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
 }
@@ -332,6 +391,7 @@ async function loadTab(t) {
   if (t === 'warn') [S.A.warnings, S.A.members] = await Promise.all([call('warnings'), call('members')]);
   if (t === 'close') S.A.closures = await call('closures');
   if (t === 'members') S.A.members = await call('members');
+  if (t === 'items') [S.A.itemAdmin, S.items] = await Promise.all([call('itemAdmin'), call('items')]);
   render();
 }
 function presetDraft(days) {
@@ -345,17 +405,24 @@ const checked = id => [...document.querySelectorAll(`#${id} input:checked`)].map
 function render() {
   const logged = !!S.st;
   if (!logged) S.screen = 'login';
-  $('app').innerHTML = ({ login: vLogin, status: vStatus, enter: vEnter, exit: vExit, admin: vAdmin })[S.screen]();
-  $('nav').style.display = logged && S.st.me.관리자 ? 'flex' : 'none';
-  $('nav').innerHTML = `<button data-go="status" class="${S.screen !== 'admin' ? 'on' : ''}">과방 상태</button>
-    <button data-act="tab" data-v="${S.adminTab}" class="${S.screen === 'admin' ? 'on' : ''}">관리자</button>`;
+  $('app').innerHTML = ({ login: vLogin, status: vStatus, enter: vEnter, exit: vExit, admin: vAdmin, items: vItems })[S.screen]();
+  $('nav').style.display = logged ? 'flex' : 'none';
+  if (!logged) return;
+  const on = s => s === S.screen || (s === 'status' && ['enter', 'exit'].includes(S.screen)) ? 'on' : '';
+  $('nav').innerHTML = `<button data-go="status" class="${on('status')}">과방 상태</button>
+    <button data-go="items" class="${on('items')}">공용물품</button>
+    ${S.st.me.관리자 ? `<button data-act="tab" data-v="${S.adminTab}" class="${on('admin')}">관리자</button>` : ''}`;
 }
 
 // ───────── 클릭 ─────────
 document.addEventListener('click', e => {
   if (e.target.id === 'modal' || e.target.id === 'modalImg') { $('modal').style.display = 'none'; return; }
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.go) { if (b.dataset.go === 'status') run(refresh); go(b.dataset.go); return; }
+  if (b.dataset.go) {
+    if (b.dataset.go === 'status') run(refresh);
+    if (b.dataset.go === 'items') { S.useId = null; run(loadItems); }
+    go(b.dataset.go); return;
+  }
   const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
   if (b.classList.contains('off')) return toast('📷 사진을 먼저 등록해야 해요');
   switch (a) {
@@ -416,6 +483,23 @@ document.addEventListener('click', e => {
     case 'delNotice': if (!confirm('이 공지를 삭제할까요?')) return;
       return run(async () => { await call('delNotice', { id }); S.st = await call('state'); await loadTab('close'); });
     case 'approve': return run(async () => { await call('approve', { id, ok: !!v }); toast(v ? '승인됨' : '거절됨'); await loadTab('members'); });
+    // 공용물품
+    case 'useOpen': S.useId = id; S.count = 1; return render();
+    case 'useItem': return run(async () => { await call('useItem', { id, n: S.count }); toast('사용 기록됨'); S.useId = null; await loadItems(); });
+    case 'borrow': return run(async () => { await call('borrow', { id }); toast('빌려감으로 기록됨 — 다 쓰면 반납 눌러주세요'); await reloadItems(); });
+    case 'giveBack': return run(async () => { await call('giveBack', { id }); toast('반납됨'); await reloadItems(); });
+    case 'requestItem': return run(async () => {
+      await call('requestItem', { name: $('rName').value, kind: $('rKind').value, qty: $('rQty').value, reason: $('rReason').value });
+      toast('요청 보냄 — 관리자 승인 후 추가돼요'); await loadItems();
+    });
+    case 'decideReq': return run(async () => { await call('decideRequest', { id, ok: !!v }); toast(v ? '승인 — 목록에 추가됨' : '거절됨'); await loadTab('items'); });
+    case 'addItem': return run(async () => {
+      await call('addItem', { name: $('aName').value, kind: $('aKind').value, qty: $('aQty').value, unit: $('aUnit').value });
+      toast('추가됨'); await loadTab('items');
+    });
+    case 'restock': return run(async () => { await call('restock', { id, n: $('rs_' + id).value }); toast('보충됨'); await loadTab('items'); });
+    case 'delItem': if (!confirm('이 물품을 목록에서 지울까요?')) return;
+      return run(async () => { await call('delItem', { id }); toast('삭제됨'); await loadTab('items'); });
   }
 });
 
