@@ -375,13 +375,13 @@ document.addEventListener('click', e => {
     case 'minus': S.count = Math.max(1, S.count - 1); return render();
     case 'enter': return run(async () => {
       const r = await call('enter', { photo: S.before, count: S.count });
-      toast(r.joined ? '합류 완료' : '입실 완료'); S.screen = 'status'; await refresh();
+      toast(r.joined ? '합류 완료' : '입실 완료'); S.screen = 'status'; S.st = r.st; render();
     });
     case 'exit': return run(async () => {
       const last = S.st.people.length === 1;
       const note = last ? [...checked('noteChips'), $('noteText').value.trim()].filter(Boolean).join(' / ') : '';
-      await call('exit', last ? { count: S.count, photo: S.after, note } : {});
-      toast('퇴실 완료'); S.screen = 'status'; await refresh();
+      const r = await call('exit', last ? { count: S.count, photo: S.after, note } : {});
+      toast('퇴실 완료'); S.screen = 'status'; S.st = r.st; render();
     });
     // 관리자
     case 'tab': S.screen = 'admin'; return run(() => loadTab(v));
