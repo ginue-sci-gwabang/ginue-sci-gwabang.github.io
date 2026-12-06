@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<title>과학교육과 과방</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+  :root { --bg:#f4f5f7; --card:#fff; --ink:#1b1f24; --sub:#6b7280; --line:#e5e7eb;
+          --green:#16a34a; --amber:#d97706; --red:#dc2626; --blue:#2563eb; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.5 -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  .app { max-width:440px; margin:0 auto; padding:16px 16px 90px; }
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  h1 { font-size:20px; margin:4px 0 14px; }
+  h2 { font-size:16px; margin:20px 0 8px; }
+  .card { background:var(--card); border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 1px 2px rgba(0,0,0,.05); }
+  .status { text-align:center; padding:28px 16px; }
+  .status .dot { width:14px; height:14px; border-radius:50%; display:inline-block; margin-right:6px; vertical-align:-1px; }
+  .status .big { font-size:26px; font-weight:700; }
+  .status .small { color:var(--sub); margin-top:4px; }
+  .btn { display:block; width:100%; border:0; border-radius:12px; padding:15px; font-size:17px; font-weight:700;
+         color:#fff; background:var(--blue); margin-top:10px; font-family:inherit; }
+  .btn:disabled, .btn.off { background:#9ca3af; }
+  .btn.green { background:var(--green); } .btn.red { background:var(--red); }
+  .btn.ghost { background:#eef2ff; color:var(--blue); }
+  .link { background:none; border:0; color:var(--blue); padding:0; font:inherit; font-size:14px; }
+  label { display:block; font-weight:600; margin:14px 0 6px; }
+  .hint { color:var(--sub); font-size:13px; }
+  .must { font-size:12px; color:#fff; background:var(--red); border-radius:6px; padding:1px 6px; margin-left:4px; }
+  .stepper { display:flex; align-items:center; gap:12px; }
+  .stepper button { width:44px; height:44px; border-radius:10px; border:1px solid var(--line); background:#fff; font-size:22px; }
+  .stepper span { font-size:22px; font-weight:700; min-width:40px; text-align:center; }
+  .photo { border:2px dashed var(--line); border-radius:12px; padding:18px; text-align:center; color:var(--sub); position:relative; }
+  .photo.done { border-color:var(--green); color:var(--green); border-style:solid; }
+  .photo img { width:100%; max-height:220px; object-fit:cover; border-radius:8px; display:block; margin-bottom:6px; }
+  .photo input { position:absolute; top:0; left:0; width:100%; height:100%; opacity:0; cursor:pointer; }   /* 박스 전체를 덮어야 폰 사진 메뉴가 박스 근처에 뜸 */
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chips label { margin:0; font-weight:500; border:1px solid var(--line); border-radius:999px; padding:6px 12px; background:#fff; }
+  .chips input { margin-right:4px; }
+  textarea, input[type=text], input[type=password], input[type=datetime-local], select {
+    width:100%; border:1px solid var(--line); border-radius:10px; padding:10px; font:inherit; font-size:16px; background:#fff; }
+  .notice { border-left:4px solid var(--amber); }
+  .notice .t { font-weight:700; }
+  .row { display:flex; justify-content:space-between; gap:8px; padding:10px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .tag { font-size:12px; padding:2px 8px; border-radius:999px; background:#f3f4f6; white-space:nowrap; border:0; font-family:inherit; }
+  .tag.red { background:#fee2e2; color:var(--red); } .tag.green { background:#dcfce7; color:var(--green); }
+  .tag.amber { background:#fef3c7; color:var(--amber); } .tag.blue { background:#dbeafe; color:var(--blue); }
+  .tabs { display:flex; gap:6px; overflow-x:auto; margin-bottom:12px; }
+  .tabs button { border:1px solid var(--line); background:#fff; border-radius:999px; padding:7px 13px; font-size:14px; white-space:nowrap; font-family:inherit; }
+  .tabs button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .meter { display:flex; gap:6px; margin-top:8px; }
+  .meter i { flex:1; height:10px; border-radius:5px; background:#e5e7eb; }
+  .meter i.on { background:var(--red); }
+  .seg { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  .seg button { flex:1; border:0; background:#fff; padding:10px; font-size:15px; font-family:inherit; }
+  .seg button.on { background:var(--ink); color:#fff; }
+  .nav { position:fixed; bottom:0; left:0; right:0; background:#fff; border-top:1px solid var(--line);
+         display:flex; justify-content:center; padding-bottom:env(safe-area-inset-bottom); }
+  .nav button { flex:1; max-width:220px; border:0; background:none; padding:14px; font-size:15px; color:var(--sub); font-family:inherit; }
+  .nav button.on { color:var(--blue); font-weight:700; }
+  .toast { position:fixed; left:50%; bottom:80px; transform:translateX(-50%); background:#111827; color:#fff;
+           padding:10px 16px; border-radius:10px; font-size:14px; display:none; z-index:20; max-width:90%; text-align:center; }
+  .busy { position:fixed; inset:0; background:rgba(255,255,255,.6); display:none; align-items:center; justify-content:center;
+          z-index:15; font-weight:700; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.85); display:none; align-items:center; justify-content:center; z-index:30; padding:16px; }
+  .modal img { max-width:100%; max-height:90vh; border-radius:8px; }
+</style>
+</head>
+<body>
+<div class="app" id="app"><p class="hint">불러오는 중…</p></div>
+<div class="nav" id="nav"></div>
+<div class="toast" id="toast"></div>
+<div class="busy" id="busy">처리 중…</div>
+<div class="modal" id="modal"><img id="modalImg" alt="사진"></div>
+
+<script>
+// ───────── 상태 ─────────
+const S = {
+  screen: 'status', st: null,       // st = 서버 state 결과
+  before: null, after: null, count: 1,
+  adminTab: 'records', A: {},       // A = 관리자 탭별 데이터
+  warnTarget: 'person', closeDraft: { from: '', to: '', reason: '' },
+  loginTab: 'login', busy: false,
+};
+const store = (() => {   // 저장 막힌 브라우저면 메모리로
+  try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return localStorage; }
+  catch (e) { const m = {}; return { getItem: k => m[k] || null, setItem: (k, v) => { m[k] = v; }, removeItem: k => { delete m[k]; } }; }
+})();
+
+// ───────── 도우미 ─────────
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DAY = '일월화수목금토';
+const hm = iso => iso ? new Date(iso).toTimeString().slice(0, 5) : '';
+const fmt = iso => { if (!iso) return ''; const d = new Date(iso); return `${d.getMonth() + 1}/${d.getDate()}(${DAY[d.getDay()]}) ${hm(iso)}`; };
+const toLocal = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 16);
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => { t.style.display = 'none'; }, 2600); }
+
+// 서버 주소. 구글 계정을 옮기면 이 한 줄만 새 웹 앱 주소로 바꾸면 됨
+const API = 'https://script.google.com/macros/s/AKfycby3ERzyfYbA146nJvEd0La_PgxrBohnwtiB30_1VuApDIh5Yex1IX0g4Yz34_tvPt_o/exec';
+function call(action, args) {
+  const tok = store.getItem('tok') || '';
+  if (!(window.google && google.script)) {   // GitHub Pages: 구글 밖에서 직접 부름
+    return fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ token: tok, action, args: args || {} }) })
+      .then(r => r.json(), e => Promise.reject({ err: '연결 오류: 인터넷을 확인해 주세요' }))
+      .then(r => r.ok ? r.data : Promise.reject(r));
+  }
+  return new Promise((res, rej) => {
+    google.script.run
+      .withSuccessHandler(s => { const r = JSON.parse(s); r.ok ? res(r.data) : rej(r); })
+      .withFailureHandler(e => rej({ err: '연결 오류: ' + (e && e.message || e) }))
+      .api(store.getItem('tok') || '', action, args || {});
+  });
+}
+// 버튼 하나 누르는 동안 중복 클릭 막고, 오류는 토스트로
+async function run(fn) {
+  if (S.busy) return;
+  S.busy = true; $('busy').style.display = 'flex';
+  try { await fn(); }
+  catch (e) {
+    toast(e.err || e.message || String(e));
+    if (e.code === 'AUTH') { store.removeItem('tok'); S.st = null; S.screen = 'login'; render(); }
+    else if (e.code === 'NEED_PHOTO') await refresh().catch(() => {});   // 그새 상황이 바뀜 → 화면 다시
+  } finally { S.busy = false; $('busy').style.display = 'none'; }
+}
+async function refresh() { S.st = await call('state'); render(); }
+function go(screen) { S.screen = screen; S.before = S.after = null; S.count = screen === 'exit' && S.st ? Math.max(1, S.st.total || 1) : 1; render(); scrollTo(0, 0); }
+const stepper = () => `<div class="stepper"><button data-act="minus">−</button><span>${S.count}</span><button data-act="plus">+</button><span class="hint">명</span></div>`;
+
+// 폰 사진 → 긴 변 1280px JPEG (약 200KB)
+function compress(file) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(img.src);
+      res(c.toDataURL('image/jpeg', 0.7));
+    };
+    img.onerror = () => rej(new Error('사진을 읽지 못했어요. 다시 찍어주세요'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
+// ───────── 화면: 로그인 ─────────
+function vLogin() {
+  const L = S.loginTab === 'login';
+  return `<h1>과학교육과 과방</h1>
+    <div class="seg"><button data-act="loginTab" data-v="login" class="${L ? 'on' : ''}">로그인</button>
+      <button data-act="loginTab" data-v="signup" class="${L ? '' : 'on'}">처음이에요 (가입)</button></div>
+    <div class="card" style="margin-top:12px">
+      <label>학번</label><input type="text" id="fId" inputmode="numeric" maxlength="8" placeholder="8자리" autocomplete="username">
+      ${L ? '' : '<label>이름</label><input type="text" id="fName" maxlength="20" autocomplete="name">'}
+      <label>비밀번호</label><input type="password" id="fPw" autocomplete="${L ? 'current-password' : 'new-password'}" placeholder="${L ? '' : '4자 이상'}">
+      ${L ? '' : '<label>비밀번호 확인</label><input type="password" id="fPw2" autocomplete="new-password">'}
+      <button class="btn" data-act="${L ? 'login' : 'signup'}">${L ? '로그인' : '가입 신청'}</button>
+    </div>
+    <p class="hint">${L ? '한 번 로그인하면 이 폰에 유지돼요. 비밀번호를 잊었으면 학술관리부에 말해주세요.'
+      : '가입하면 학술관리부가 승인한 뒤부터 쓸 수 있어요.'}</p>`;
+}
+
+// ───────── 화면: 상태 ─────────
+function vStatus() {
+  const st = S.st;
+  let color, big, small;
+  if (st.closed) { color = 'var(--red)'; big = '폐쇄 중'; small = `${fmt(st.closed.끝)}까지 · ${esc(st.closed.사유)}`; }
+  else if (st.session) { color = 'var(--amber)'; big = `사용 중 · ${st.total}명`; small = `${hm(st.session.시작)}부터`; }
+  else { color = 'var(--green)'; big = '비어 있음'; small = st.lastExit ? `마지막 퇴실 ${fmt(st.lastExit)}` : ''; }
+
+  let action;
+  if (st.inRoom) action = `<button class="btn red" data-go="exit">퇴실하기</button>`;   // 폐쇄 중이어도 퇴실은 가능
+  else if (st.closed) action = `<button class="btn" disabled>폐쇄 기간에는 입실할 수 없어요</button>`;
+  else action = `<button class="btn green" data-go="enter">${st.session ? '합류하기' : '입실하기'}</button>`;
+
+  const who = st.people.length ? `<div class="card"><b>지금 안에 있는 사람</b>
+    ${st.people.map(p => `<div class="row"><span>${p.나 ? '나' : esc(p.이름)}${p.인원 > 1 ? ` 외 ${p.인원 - 1}명` : ''}</span><span class="hint">${hm(p.입실)} 입실</span></div>`).join('')}</div>` : '';
+  const soon = st.upcoming.map(c => `<div class="card notice" style="border-color:var(--red)">
+    <div class="t">⛔ 사용 불가 예정</div><div class="hint">${fmt(c.시작)} ~ ${fmt(c.끝)} · ${esc(c.사유)}</div></div>`).join('');
+
+  return `<div class="top"><h1>과학교육과 과방</h1>
+      <span class="hint">${esc(st.me.이름)} · <button class="link" data-act="logout">로그아웃</button></span></div>
+    <div class="card status"><div class="big"><span class="dot" style="background:${color}"></span>${big}</div>
+      <div class="small">${small}</div>${action}
+      <button class="link" style="margin-top:10px" data-act="refresh">새로고침</button></div>
+    ${who}${soon}
+    <h2>공지</h2>
+    ${st.notices.map(n => `<div class="card notice"><div class="t">${esc(n.제목)}</div><div class="hint" style="white-space:pre-wrap">${esc(n.내용)}</div></div>`).join('') || '<p class="hint">공지 없음</p>'}`;
+}
+
+function photoBox(kind, empty) {
+  const url = S[kind];
+  return `<label>${kind === 'before' ? '사용 전 사진' : '사용 후 사진'} <span class="must">필수</span></label>
+    <div class="photo ${url ? 'done' : ''}">
+      ${url ? `<img src="${url}" alt=""><div>✓ 등록됨 · 다시 찍으려면 누르세요</div>` : empty}
+      <input type="file" accept="image/*" capture="environment" data-photo="${kind}"></div>`;
+}
+
+// ───────── 화면: 입실 (비어 있음 / 합류) ─────────
+function vEnter() {
+  const st = S.st;
+  const back = `<button class="link" data-go="status">← 상태로</button>`;
+  if (st.closed) return `${back}<h1>입실</h1><div class="card">폐쇄 기간이에요. (${fmt(st.closed.끝)}까지)</div>`;
+  if (st.inRoom) return `${back}<h1>입실</h1><div class="card">이미 입실해 있어요.</div>`;
+  const me = `<div class="hint" style="margin-top:10px">👤 ${esc(st.me.학번)} ${esc(st.me.이름)}</div>`;
+  if (st.session) return `${back}<h1>합류하기</h1>
+    <div class="card"><b>지금 ${st.total}명이 사용 중이에요.</b>
+      <div class="hint">${hm(st.session.시작)}부터 사용 중 · 사진 찍을 필요 없어요.</div>${me}
+      <label>같이 들어가는 인원 (나 포함)</label>${stepper()}
+      <button class="btn green" data-act="enter">합류</button></div>
+    <p class="hint">사진은 마지막에 나가는 사람이 남겨요.</p>`;
+  return `${back}<h1>입실하기</h1>
+    <div class="card"><b>과방이 비어 있어요.</b>
+      <div class="hint">첫 입실자라서 들어온 상태 그대로 <b>사용 전 사진</b>을 남겨주세요.</div>${me}
+      <label>같이 들어가는 인원 (나 포함)</label>${stepper()}
+      ${photoBox('before', '📷 눌러서 과방 전체 찍기<br><span class="hint">사람 말고 방만 찍어주세요</span>')}
+      <button class="btn green ${S.before ? '' : 'off'}" data-act="enter">입실 완료</button></div>
+    <p class="hint">입실 시각은 자동으로 기록돼요.</p>`;
+}
+
+// ───────── 화면: 퇴실 (남은 사람 있음 / 마지막) ─────────
+function vExit() {
+  const st = S.st;
+  const back = `<button class="link" data-go="status">← 상태로</button>`;
+  if (!st.inRoom) return `${back}<h1>퇴실</h1><div class="card">입실 기록이 없어요.</div>`;
+  const mine = st.people.find(p => p.나);
+  if (st.people.length > 1) return `${back}<h1>퇴실</h1>
+    <div class="card"><b>아직 ${st.total - mine.인원}명이 남아 있어요.</b>
+      <div class="hint">${hm(mine.입실)} 입실 → 지금 퇴실 (자동 기록)</div>
+      <button class="btn red" data-act="exit">퇴실</button></div>
+    <p class="hint">사용 후 사진은 마지막으로 나가는 사람이 찍어요.</p>`;
+  return `${back}<h1>마지막 퇴실</h1>
+    <div class="card"><b>마지막으로 나가는 사람이에요.</b>
+      <div class="hint">${hm(st.session.시작)}부터 사용 · 음료·쓰레기·개인 물품 확인 후 찍어주세요.</div>
+      <label>지금 같이 나가는 인원 (나 포함)</label>${stepper()}
+      ${photoBox('after', '📷 눌러서 정리된 과방 찍기')}
+      <label>특이사항</label>
+      <div class="chips" id="noteChips">
+        ${['이상 없음', '주인 모르는 물건 있음', '파손·고장', '물건 놓고 감'].map((x, i) =>
+          `<label><input type="checkbox" value="${x}" ${i ? '' : 'checked'}>${x}</label>`).join('')}
+      </div>
+      <textarea id="noteText" rows="2" placeholder="자세히 (선택)" style="margin-top:8px" maxlength="400"></textarea>
+      <button class="btn red ${S.after ? '' : 'off'}" data-act="exit">퇴실 완료</button></div>`;
+}
+
+// ───────── 화면: 관리자 ─────────
+const ADMIN_TABS = [['records', '이용 기록'], ['missing', '미퇴실'], ['warn', '경고'], ['close', '폐쇄·공지'], ['members', '가입 승인']];
+function vAdmin() {
+  const A = S.A, t = S.adminTab;
+  let body = '<p class="hint">불러오는 중…</p>';
+  if (t === 'records' && A.records) body = `<div class="card">
+      <input type="text" id="recQ" placeholder="이름·학번·날짜로 찾기">
+      ${A.records.map(r => {
+        const tag = r.상태 === '사용중' ? ['blue', '사용 중'] : r.상태 === '미퇴실' ? ['red', '미퇴실']
+          : (r.특이사항 && r.특이사항 !== '이상 없음') ? ['amber', '확인 필요'] : ['green', '정상'];
+        return `<div class="row rec"><div><b>${fmt(r.시작)}</b> ~ ${r.종료 ? hm(r.종료) : '?'}${r.퇴실인원 ? ' · ' + r.퇴실인원 + '명' : ''}
+          <div class="hint">마지막 퇴실: ${esc(r.마지막퇴실자 || '-')}${r.특이사항 ? ' · ' + esc(r.특이사항) : ''}</div>
+          <div class="hint">참여: ${esc(r.참여.join(', '))}</div></div>
+          <div style="text-align:right"><span class="tag ${tag[0]}">${tag[1]}</span><br>
+          ${[['사용전사진', '전'], ['사용후사진', '후']].map(([k, l]) => r[k] && r[k] !== '삭제됨'
+            ? `<button class="tag" style="margin-top:4px" data-act="photo" data-id="${esc(r[k])}">📷${l}</button>` : '').join(' ')}</div></div>`;
+      }).join('') || '<p class="hint">기록 없음</p>'}</div>`;
+  if (t === 'missing' && A.missing) body = `<div class="card">
+      ${A.missing.map(m => `<div class="row"><div><b>${fmt(m.입실)} 입실</b><div class="hint">${esc(m.학번)} ${esc(m.이름)} · 24시간 넘게 퇴실 안 찍음</div></div>
+        <button class="tag red" data-act="toWarn" data-id="${esc(m.학번)}">경고</button></div>`).join('') || '<p class="hint">미퇴실 없음</p>'}
+      <p class="hint">다음 입실자의 '사용 전 사진'(이용 기록 탭)과 비교해서 상태를 확인하세요.</p></div>`;
+  if (t === 'warn' && A.warnings && A.members) {
+    const w = A.warnings;
+    body = `<div class="card"><b>과 전체 경고</b> <span class="hint">${w.allCount}/${w.limit} — ${w.limit}회면 1주 폐쇄</span>
+        <div class="meter">${Array.from({ length: w.limit }, (_, i) => `<i class="${i < w.allCount ? 'on' : ''}"></i>`).join('')}</div>
+        <button class="link" style="margin-top:8px" data-act="resetWarn">누적 초기화 (폐쇄 끝난 뒤)</button></div>
+      <div class="card"><b>경고 부여</b>
+        <label>대상</label>
+        <div class="seg"><button data-act="wt" data-v="person" class="${S.warnTarget === 'person' ? 'on' : ''}">개인 (특정됨)</button>
+          <button data-act="wt" data-v="all" class="${S.warnTarget === 'all' ? 'on' : ''}">과 전체 (특정 불가)</button></div>
+        ${S.warnTarget === 'person' ? `<label>누구</label><select id="wWho">
+          ${A.members.filter(m => m.승인).map(m => `<option value="${esc(m.학번)}" ${m.학번 === S.warnWho ? 'selected' : ''}>${esc(m.학번)} ${esc(m.이름)}</option>`).join('')}</select>` : ''}
+        <label>사유</label>
+        <div class="chips" id="wChips">${['뒷정리 미흡', '인증 미실시', '개인 물품 방치'].map(x => `<label><input type="checkbox" value="${x}">${x}</label>`).join('')}</div>
+        <textarea id="wText" rows="2" placeholder="자세히 (선택)" style="margin-top:8px" maxlength="250"></textarea>
+        <button class="btn red" data-act="warn">경고 부여</button>
+        <p class="hint">부여한 뒤 카톡방 공지는 따로 올려주세요.</p></div>
+      <div class="card"><b>최근 경고</b>
+        ${w.list.map(x => `<div class="row"><div>${esc(x.대상)}<div class="hint">${esc(x.사유)}</div></div><span class="hint">${fmt(x.날짜)}</span></div>`).join('') || '<p class="hint">없음</p>'}</div>`;
+  }
+  if (t === 'close' && A.closures) {
+    const d = S.closeDraft, now = Date.now();
+    body = `<div class="card"><b>폐쇄 / 사용 불가 기간</b><div class="hint">경고 누적 폐쇄, 행사 대관 모두 여기서</div>
+        <label>빠른 선택</label>
+        <div class="chips"><button class="tag" style="padding:6px 12px" data-act="preset" data-v="7">지금부터 1주 폐쇄</button>
+          <button class="tag" style="padding:6px 12px" data-act="preset" data-v="0">오늘 17:00~22:00</button></div>
+        <label>시작</label><input type="datetime-local" id="cFrom" value="${d.from}">
+        <label>끝</label><input type="datetime-local" id="cTo" value="${d.to}">
+        <label>사유 <span class="must">필수</span></label><input type="text" id="cReason" value="${esc(d.reason)}" maxlength="200" placeholder="예: 이용 수칙 미준수 / 행사로 사용 불가">
+        <button class="btn" data-act="addClosure">기간 설정</button></div>
+      <div class="card"><b>설정된 기간</b>
+        ${A.closures.map(c => {
+          const a = new Date(c.시작).getTime(), b = new Date(c.끝).getTime();
+          const tag = a <= now && now < b ? ['red', '지금 폐쇄 중'] : b <= now ? ['', '끝남'] : ['amber', '예정'];
+          return `<div class="row"><div><b>${fmt(c.시작)} ~ ${fmt(c.끝)}</b><div class="hint">${esc(c.사유)}</div></div>
+            <div style="text-align:right"><span class="tag ${tag[0]}">${tag[1]}</span><br>
+            <button class="tag" style="margin-top:4px" data-act="delClosure" data-id="${esc(c.ID)}">해제</button></div></div>`;
+        }).join('') || '<p class="hint">없음</p>'}</div>
+      <div class="card"><b>공지 쓰기</b>
+        <input type="text" id="nTitle" placeholder="제목" maxlength="60" style="margin-top:8px">
+        <textarea id="nBody" rows="3" placeholder="내용" style="margin-top:8px" maxlength="1000"></textarea>
+        <button class="btn" data-act="addNotice">공지 올리기</button>
+        ${S.st.notices.map(n => `<div class="row"><div><b>${esc(n.제목)}</b><div class="hint">${esc(n.내용)}</div></div>
+          <button class="tag" data-act="delNotice" data-id="${esc(n.ID)}">삭제</button></div>`).join('')}</div>`;
+  }
+  if (t === 'members' && A.members) {
+    const wait = A.members.filter(m => !m.승인);
+    body = `<div class="card"><b>승인 대기 ${wait.length}명</b>
+        ${wait.map(m => `<div class="row"><span>${esc(m.학번)} ${esc(m.이름)}</span>
+          <span><button class="tag green" data-act="approve" data-id="${esc(m.학번)}" data-v="1">승인</button>
+          <button class="tag red" data-act="approve" data-id="${esc(m.학번)}" data-v="">거절</button></span></div>`).join('') || '<p class="hint">대기 없음</p>'}</div>
+      <div class="card"><b>회원 ${A.members.length - wait.length}명</b>
+        <p class="hint">관리자 지정·승인 취소·비밀번호 초기화(행 삭제 후 다시 가입)는 구글 시트 '회원' 탭에서 직접 하세요.</p></div>`;
+  }
+  return `<div class="top"><h1>관리자</h1><button class="link" data-go="status">← 상태로</button></div>
+    <div class="tabs">${ADMIN_TABS.map(([k, l]) => `<button data-act="tab" data-v="${k}" class="${t === k ? 'on' : ''}">${l}</button>`).join('')}</div>${body}`;
+}
+
+async function loadTab(t) {
+  S.adminTab = t; render();
+  if (t === 'records') S.A.records = await call('records');
+  if (t === 'missing') S.A.missing = await call('missing');
+  if (t === 'warn') [S.A.warnings, S.A.members] = await Promise.all([call('warnings'), call('members')]);
+  if (t === 'close') S.A.closures = await call('closures');
+  if (t === 'members') S.A.members = await call('members');
+  render();
+}
+function presetDraft(days) {
+  const n = new Date(); n.setSeconds(0, 0);
+  if (days) S.closeDraft = { from: toLocal(n), to: toLocal(new Date(+n + days * 864e5)), reason: S.closeDraft.reason };
+  else { const a = new Date(n), b = new Date(n); a.setHours(17, 0); b.setHours(22, 0); S.closeDraft = { from: toLocal(a), to: toLocal(b), reason: '행사로 사용 불가' }; }
+}
+const checked = id => [...document.querySelectorAll(`#${id} input:checked`)].map(i => i.value);
+
+// ───────── 그리기 ─────────
+function render() {
+  const logged = !!S.st;
+  if (!logged) S.screen = 'login';
+  $('app').innerHTML = ({ login: vLogin, status: vStatus, enter: vEnter, exit: vExit, admin: vAdmin })[S.screen]();
+  $('nav').style.display = logged && S.st.me.관리자 ? 'flex' : 'none';
+  $('nav').innerHTML = `<button data-go="status" class="${S.screen !== 'admin' ? 'on' : ''}">과방 상태</button>
+    <button data-act="tab" data-v="${S.adminTab}" class="${S.screen === 'admin' ? 'on' : ''}">관리자</button>`;
+}
+
+// ───────── 클릭 ─────────
+document.addEventListener('click', e => {
+  if (e.target.id === 'modal' || e.target.id === 'modalImg') { $('modal').style.display = 'none'; return; }
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go) { if (b.dataset.go === 'status') run(refresh); go(b.dataset.go); return; }
+  const a = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
+  if (b.classList.contains('off')) return toast('📷 사진을 먼저 등록해야 해요');
+  switch (a) {
+    case 'loginTab': S.loginTab = v; return render();
+    case 'login': return run(async () => {
+      const r = await call('login', { id: $('fId').value, pw: $('fPw').value });
+      store.setItem('tok', r.token); S.screen = 'status'; await refresh();
+    });
+    case 'signup': return run(async () => {
+      if ($('fPw').value !== $('fPw2').value) throw { err: '비밀번호 확인이 달라요' };
+      const r = await call('signup', { id: $('fId').value, name: $('fName').value, pw: $('fPw').value });
+      toast(r.msg); S.loginTab = 'login'; render();
+    });
+    case 'logout': store.removeItem('tok'); S.st = null; return render();
+    case 'refresh': return run(refresh);
+    case 'plus': S.count = Math.min(50, S.count + 1); return render();
+    case 'minus': S.count = Math.max(1, S.count - 1); return render();
+    case 'enter': return run(async () => {
+      const r = await call('enter', { photo: S.before, count: S.count });
+      toast(r.joined ? '합류 완료' : '입실 완료'); S.screen = 'status'; await refresh();
+    });
+    case 'exit': return run(async () => {
+      const last = S.st.people.length === 1;
+      const note = last ? [...checked('noteChips'), $('noteText').value.trim()].filter(Boolean).join(' / ') : '';
+      await call('exit', last ? { count: S.count, photo: S.after, note } : {});
+      toast('퇴실 완료'); S.screen = 'status'; await refresh();
+    });
+    // 관리자
+    case 'tab': S.screen = 'admin'; return run(() => loadTab(v));
+    case 'photo': return run(async () => { $('modalImg').src = await call('photo', { id }); $('modal').style.display = 'flex'; });
+    case 'toWarn': S.warnTarget = 'person'; S.warnWho = id; return run(() => loadTab('warn'));
+    case 'wt': S.warnTarget = v; return render();
+    case 'warn': return run(async () => {
+      const reason = [...checked('wChips'), $('wText').value.trim()].filter(Boolean).join(' / ');
+      const target = S.warnTarget === 'all' ? '전체' : ($('wWho') && $('wWho').value);
+      const r = await call('warn', { target, reason });
+      if (r.reachLimit) {
+        presetDraft(7); S.closeDraft.reason = `과 전체 경고 ${r.allCount}회 누적 (이용 수칙 미준수)`;
+        toast('전체 경고 누적 — 폐쇄 기간을 확인하고 설정하세요'); await loadTab('close');
+      } else { toast('경고 부여됨'); await loadTab('warn'); }
+    });
+    case 'resetWarn': if (!confirm('과 전체 경고 횟수를 0으로 되돌릴까요?')) return;
+      return run(async () => { await call('resetAllWarnings'); await loadTab('warn'); });
+    case 'preset': presetDraft(+v); return render();
+    case 'addClosure': return run(async () => {
+      const f = $('cFrom').value, t = $('cTo').value;
+      if (!f || !t) throw { err: '시작·끝 시각을 넣어주세요' };
+      const r = await call('addClosure', { from: new Date(f).toISOString(), to: new Date(t).toISOString(), reason: $('cReason').value });
+      S.closeDraft = { from: '', to: '', reason: '' };
+      toast(r.now ? '지금부터 폐쇄됨' : '사용 불가 예정으로 등록됨'); await loadTab('close');
+    });
+    case 'delClosure': if (!confirm('이 기간을 해제할까요?')) return;
+      return run(async () => { await call('delClosure', { id }); toast('해제됨'); await loadTab('close'); });
+    case 'addNotice': return run(async () => {
+      await call('addNotice', { title: $('nTitle').value, body: $('nBody').value });
+      toast('공지 올림'); S.st = await call('state'); await loadTab('close');
+    });
+    case 'delNotice': if (!confirm('이 공지를 삭제할까요?')) return;
+      return run(async () => { await call('delNotice', { id }); S.st = await call('state'); await loadTab('close'); });
+    case 'approve': return run(async () => { await call('approve', { id, ok: !!v }); toast(v ? '승인됨' : '거절됨'); await loadTab('members'); });
+  }
+});
+
+// 사진 선택 → 압축해서 미리보기
+document.addEventListener('change', e => {
+  const k = e.target.dataset && e.target.dataset.photo;
+  if (!k || !e.target.files.length) return;
+  run(async () => { S[k] = await compress(e.target.files[0]); render(); });
+});
+// 이용 기록 찾기 (다시 그리지 않고 줄만 숨김)
+document.addEventListener('input', e => {
+  if (e.target.id !== 'recQ') return;
+  const q = e.target.value.trim();
+  document.querySelectorAll('.rec').forEach(r => { r.style.display = !q || r.innerText.includes(q) ? '' : 'none'; });
+});
+
+// ───────── 시작 ─────────
+if (store.getItem('tok')) run(refresh); else render();
+</script>
+</body>
+</html>
